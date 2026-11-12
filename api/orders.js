@@ -23,19 +23,19 @@ module.exports = async (req, res) => {
       !city?.trim() ||
       !address?.trim() ||
       ![850, 1200].includes(size) ||
-      ![1, 2].includes(qty)
+      !Number.isSafeInteger(qty) || qty < 1
     ) {
       return res.status(400).json({
         error: "Please check the order information."
       });
     }
 
-    const prices = {
-      850: [200, 350],
-      1200: [240, 420]
-    };
+   const prices = {
+  850: 200,
+  1200: 240
+};
 
-    const total = prices[size][qty - 1];
+const total = prices[size] + (qty - 1) * Math.round(prices[size] * 0.75);
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
