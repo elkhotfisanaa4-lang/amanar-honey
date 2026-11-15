@@ -151,6 +151,21 @@ $("f").onsubmit=async function(e){
     if(!response.ok||!result.success){
       throw new Error(result.error||"Order failed");
     }
+    // Track a Purchase only after the order API confirms successful saving.
+    // Note: this represents a newly submitted order (pending), not a delivered sale.
+    if(typeof window.fbq === "function"){
+      try {
+        window.fbq("track", "Purchase", {
+          value: total,
+          currency: "MAD",
+          content_name: "Amanar Honey " + size + "g",
+          content_type: "product",
+          contents: [{id: String(size), quantity: qty}]
+        });
+      } catch (pixelError) {
+        console.warn("Meta Purchase tracking failed:", pixelError);
+      }
+    }
     var m=fr?
       "Bonjour, je souhaite confirmer ma commande Amanar Honey :\nNoix au miel "+size+"g x"+qty+"\nTotal : "+total+" DH\nNom : "+$("n").value+"\nTéléphone : "+$("t").value+"\nVille : "+$("c").value+"\nAdresse : "+$("a").value:
       "سلام، بغيت نأكد الطلب ديالي من Amanar Honey:\nمكسرات بالعسل "+size+"g x"+qty+"\nالمجموع: "+total+" درهم\nالاسم: "+$("n").value+"\nالهاتف: "+$("t").value+"\nالمدينة: "+$("c").value+"\nالعنوان: "+$("a").value;
