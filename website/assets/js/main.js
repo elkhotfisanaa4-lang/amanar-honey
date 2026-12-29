@@ -325,7 +325,13 @@
       sending: "لحظة من فضلك…", comma: "، ",
       saving: n => `توفير ${n} ${n % 100 > 10 ? "درهماً" : "درهم"}`,
       failed: "تعذّر تسجيل الطلب. معلوماتك ما زالت هنا، حاول مرة أخرى.",
-      done: "النموذج يعمل كما يجب", doneText: "هذه نسخة للمعاينة، لذلك لم يُرسَل أي طلب.", again: "تعديل الطلب"
+      done: "النموذج يعمل كما يجب", doneText: "هذه نسخة للمعاينة، لذلك لم يُرسَل أي طلب.", again: "تعديل الطلب",
+      long: "النص طويل جداً، اختصره من فضلك.",
+      saved: "تم تسجيل طلبك", number: "رقم الطلب:", waiting: "يبقى توفّر هذه الكمية قيد التأكيد.", another: "طلب جديد",
+      trial: "موقع تجريبي: يُسجَّل الطلب في قاعدة بيانات تجريبية ولن يتم توصيله.",
+      unsure: "لم نتمكن من التأكد من تسجيل الطلب. اضغط مرة أخرى دون تغيير أي شيء: لن يُسجَّل الطلب مرتين.",
+      prices: "تغيّرت الأسعار ولم يُسجَّل الطلب. أعد تحميل الصفحة ثم حاول مرة أخرى.",
+      often: "محاولات كثيرة، ولم يُسجَّل الطلب. حاول لاحقاً أو راسلنا على واتساب: \u206606 09 00 64 32\u2069"
     },
     fr: {
       required: { name: "Indiquez votre nom complet.", phone: "Indiquez votre numéro de téléphone.", city: "Indiquez votre ville.", address: "Indiquez votre adresse." },
@@ -334,17 +340,71 @@
       sending: "Un instant…", comma: ", ",
       saving: n => `Économie ${n} DH`,
       failed: "La commande n’a pas pu être enregistrée. Vos informations sont conservées, réessayez.",
-      done: "Le formulaire fonctionne", doneText: "Ceci est une version de démonstration\u00a0: aucune commande n’a été envoyée.", again: "Modifier la commande"
+      done: "Le formulaire fonctionne", doneText: "Ceci est une version de démonstration\u00a0: aucune commande n’a été envoyée.", again: "Modifier la commande",
+      long: "Ce texte est trop long, raccourcissez-le.",
+      saved: "Votre commande est enregistrée", number: "Commande n°", waiting: "La disponibilité de cette quantité reste à confirmer.", another: "Nouvelle commande",
+      trial: "Site de test\u00a0: la commande est enregistrée dans une base de test et ne sera pas livrée.",
+      unsure: "Nous n’avons pas pu vérifier l’enregistrement. Appuyez de nouveau sans rien changer\u00a0: la commande ne sera pas enregistrée deux fois.",
+      prices: "Les prix ont changé et la commande n’est pas enregistrée. Rechargez la page, puis réessayez.",
+      often: "Trop de tentatives\u00a0: la commande n’est pas enregistrée. Réessayez plus tard ou écrivez-nous sur WhatsApp\u00a0: 06 09 00 64 32"
     }
   }[lang];
 
-  // PROTOTYPE: nothing leaves the page. Replace the body of this function with the real
-  // request, and resolve only once the order is really saved. Add ?order=error to the
-  // address to see the failure message.
-  // The order holds name, phone, city, address and, for each size taken, its offer:
-  // "offer-850": "850-2" means two jars of 850 g.
-  function sendOrder(order) {
-    return new Promise((ok, fail) => setTimeout(() => /order=error/.test(location.search) ? fail(new Error("demo")) : ok(order), 900));
+  // Orders are sent only from the addresses listed here, each to its own database. On any other address the form
+  // is a demonstration: nothing leaves the page, and it says so (?order=error shows the failure message).
+  // The key is Supabase's public one, made to be seen in a browser; it opens nothing by itself.
+  const SERVICE = {
+    "amanar-honey-dev.vercel.app": { url: "https://dvspyilfdradsbbkomrr.supabase.co/functions/v1/website-order", key: "sb_publishable_blRyZBVTErNmQraJwmsLGA_YBFjyR3S" }
+  }[location.hostname];
+  const refusal = (reason, fields) => Object.assign(new Error(reason), { reason, fields });
+  const pause = ms => new Promise(ok => setTimeout(ok, ms));
+
+  /* The same order keeps the same number of request until it is saved, also after a reload: however often it is
+     sent, the database registers it once. Any change to the order makes it a new request. Only a fingerprint is kept. */
+  const KEEP = "amanar-order";
+  let request = null;
+  async function requestFor(content) {
+    const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+    const print = [...new Uint8Array(sum)].map(x => x.toString(16).padStart(2, "0")).join("");
+    if (!request) try { request = JSON.parse(sessionStorage.getItem(KEEP)); } catch { /* storage closed: memory is enough */ }
+    if (!request || request.print !== print) request = { print, id: "web-" + crypto.randomUUID() };
+    try { sessionStorage.setItem(KEEP, JSON.stringify(request)); } catch { /* same */ }
+    return request.id;
+  }
+  function requestSaved() {
+    request = null;
+    try { sessionStorage.removeItem(KEEP); } catch { /* same */ }
+  }
+
+  // Resolves only once the database has answered that the order is saved, with the total shown here.
+  // The order holds name, phone, city, address and, for each size taken, its offer: "offer-850": "850-2" means two jars of 850 g.
+  async function sendOrder(order) {
+    if (!SERVICE) {
+      await pause(900);
+      if (/order=error/.test(location.search)) throw refusal("SERVER");
+      return null;
+    }
+    const lines = Object.keys(order).filter(k => k.startsWith("offer-")).map(k => { const [size, n] = order[k].split("-"); return { size, quantity: +n }; });
+    const content = {
+      language: lang, shown_total: price.order(lines),
+      customer: { name: order.name.trim(), phone: western(order.phone.trim()), city: order.city.trim(), address: order.address.trim() },
+      items: lines.map(l => ({ size: l.size + "g", quantity: l.quantity }))
+    };
+    const text = JSON.stringify({ client_request_id: await requestFor(JSON.stringify(content)), ...content });
+    for (let attempt = 1; ; attempt++) {
+      let status = 0, answer = null;
+      const stop = new AbortController(), clock = setTimeout(() => stop.abort(), 20000);
+      try {
+        const res = await fetch(SERVICE.url, { method: "POST", signal: stop.signal, headers: { "Content-Type": "application/json", apikey: SERVICE.key, Authorization: "Bearer " + SERVICE.key }, body: text });
+        status = res.status;
+        answer = await res.json();
+      } catch { /* no connection, no answer in time, or an unreadable one */ }
+      clearTimeout(clock);
+      if (status === 200 && answer?.ok === true && answer.order_number && answer.total === content.shown_total) { requestSaved(); return answer; }
+      if (status >= 400 && status < 500 && answer?.ok === false) throw refusal(answer.reason, answer.fields);   // refused: nothing was saved
+      if (attempt === 2) throw refusal("UNSURE");
+      await pause(1500);
+    }
   }
 
   const form = $(".order-form"), body = $(".form-body"), done = $(".done"), status = $(".status");
@@ -438,12 +498,18 @@
     choose(now);
   }));
 
+  const LONGEST = { name: 80, phone: 30, city: 60, address: 200 };   // as in the database
+  if (SERVICE) $(".proto", form).textContent = T.trial;
   const western = s => s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
   function check(input) {
     const v = input.value.trim();
     let msg = "";
     if (!v) msg = T.required[input.name];
     else if (input.name === "phone" && !/^(?:\+212|00212|0)[5-7]\d{8}$/.test(western(v).replace(/[\s.\-()]/g, ""))) msg = T.phone;
+    else if (v.length > LONGEST[input.name]) msg = T.long;
+    return mark(input, msg);
+  }
+  function mark(input, msg) {
     const out = $("#e-" + input.name);
     out.textContent = msg;
     out.hidden = !msg;
@@ -467,22 +533,37 @@
     submit.setAttribute("aria-busy", "true");
     submitLabel.textContent = T.sending;
     try {
-      await sendOrder(Object.fromEntries(new FormData(form)));
+      const saved = await sendOrder(Object.fromEntries(new FormData(form)));   // null: demonstration
       const h = document.createElement("h3"), a = document.createElement("p"), b = document.createElement("p"), again = document.createElement("button");
-      h.textContent = T.done;
+      h.textContent = saved ? T.saved : T.done;
       a.textContent = summary();
-      b.textContent = T.doneText;
+      b.textContent = saved ? T.trial : T.doneText;
       again.type = "button";
       again.className = "button";
-      again.textContent = T.again;
-      again.addEventListener("click", () => { done.hidden = true; body.hidden = false; fields[0].focus(); });
+      again.textContent = saved ? T.another : T.again;
+      again.addEventListener("click", () => {
+        if (saved) { form.reset(); touched = false; summary(); }
+        done.hidden = true;
+        body.hidden = false;
+        fields[0].focus();
+      });
       done.replaceChildren(h, a, b, again);
+      if (saved) {
+        const n = document.createElement("p"), no = document.createElement("bdi");
+        no.textContent = saved.order_number;
+        n.append(T.number + " ", no);
+        a.after(n);
+        if (saved.result === "stock_short") { const w = document.createElement("p"); w.textContent = T.waiting; n.after(w); }
+      }
       body.hidden = true;
       done.hidden = false;
       done.focus();
-    } catch {
-      status.textContent = T.failed;
+    } catch (e) {
+      const wrong = fields.filter(f => e.fields?.[f.name]);
+      wrong.forEach(f => mark(f, e.fields[f.name] === "TOO_LONG" ? T.long : f.name === "phone" ? T.phone : T.required[f.name]));
+      status.textContent = { UNSURE: T.unsure, PRICE_MISMATCH: T.prices, RATE_LIMIT: T.often }[e.reason] || T.failed;
       status.hidden = false;
+      wrong[0]?.focus();
     } finally {
       submit.removeAttribute("aria-busy");
       submitLabel.textContent = submitText;
