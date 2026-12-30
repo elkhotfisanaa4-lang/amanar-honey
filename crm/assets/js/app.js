@@ -3,8 +3,7 @@
   "use strict";
   const AMH = window.AMH, U = AMH.ui, { esc, $, $$ } = U, api = AMH.api;
   const NAV = [
-    ["tableau-de-bord", "Tableau de bord", "dashboard"], ["commandes", "Commandes reçues", "orders", c => c.unlinked], ["livrees", "Commandes livrées & suivi client", "truck"],
-    ["relances", "Suivi des relances", "chat", c => c.due], ["clients", "Clients", "users"], ["stock", "Stock", "box", c => c.inspect + c.low],
+    ["tableau-de-bord", "Tableau de bord", "dashboard"], ["commandes", "Commandes", "orders", c => c.requests], ["clients", "Clients", "users"], ["relances", "Suivi des relances", "chat", c => c.due],
     ["analyses", "Analyses", "chart"], ["journal", "Journal", "clock"], ["parametres", "Paramètres", "gear"], ["equipe", "Équipe", "team"]];
   const DRAWERS = ["commande", "client", "relance"];
   AMH.pages = {}; AMH.drawers = {}; AMH.start = null;
@@ -107,7 +106,7 @@
   const eyes = p => $$("[data-eye]", p).forEach(b => { b.onclick = () => { const i = b.previousElementSibling, on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", on); }; });
   function signIn(why, email) {
     AMH.start = null;
-    const p = door("<h1>Connexion</h1>" + (WHY[why] ? '<p class="signin-note ' + (why === "READY" ? "ok" : "") + '" role="status">' + WHY[why] + "</p>" : '<p class="muted">Gérez les commandes, les clients et le stock.</p>') + '<form novalidate><div class="field"><label for="f-email">Adresse e-mail</label><input id="f-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="120" required value="' + esc(email || "") + '"></div>' + pass("password", "Mot de passe", "current-password") + '<label class="check"><input type="checkbox" name="keep"><span>Rester connecté<small>Seulement sur un appareil personnel</small></span></label><p class="form-error" role="alert" hidden></p><button class="btn primary lg" type="submit">Se connecter</button></form><p class="signin-help">Mot de passe oublié ? Demandez un nouveau lien au propriétaire du CRM.</p>');
+    const p = door("<h1>Connexion</h1>" + (WHY[why] ? '<p class="signin-note ' + (why === "READY" ? "ok" : "") + '" role="status">' + WHY[why] + "</p>" : '<p class="muted">Gérez les commandes, les clients et les relances.</p>') + '<form novalidate><div class="field"><label for="f-email">Adresse e-mail</label><input id="f-email" name="email" type="email" autocomplete="username" inputmode="email" maxlength="120" required value="' + esc(email || "") + '"></div>' + pass("password", "Mot de passe", "current-password") + '<label class="check"><input type="checkbox" name="keep"><span>Rester connecté<small>Seulement sur un appareil personnel</small></span></label><p class="form-error" role="alert" hidden></p><button class="btn primary lg" type="submit">Se connecter</button></form><p class="signin-help">Mot de passe oublié ? Demandez un nouveau lien au propriétaire du CRM.</p>');
     eyes(p); const f = $("form", p), er = $(".form-error", f); (email ? f.password : f.email).focus();
     f.onsubmit = async e => {
       e.preventDefault(); er.hidden = true; if (!f.email.value.trim() || !f.password.value) { er.textContent = "Saisissez votre e-mail et votre mot de passe."; er.hidden = false; return; }

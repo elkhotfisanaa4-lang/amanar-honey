@@ -50,7 +50,6 @@
     if (r.status === 401) { write(null); AMH.onSignedOut && AMH.onSignedOut("EXPIRED"); throw new ApiError("SIGNED_OUT"); }
     if (code === "NOT_ALLOWED") { AMH.onSignedOut && AMH.onSignedOut("NO_ACCESS"); throw new ApiError("NOT_ALLOWED"); }
     if (code) throw new ApiError(code, m.slice(code.length).trim());
-    if (/inventory_check/.test(m)) throw new ApiError("STOCK_BELOW_RESERVED");
     throw new ApiError("SERVER");
   }
 
