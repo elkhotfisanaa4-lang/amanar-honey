@@ -1,0 +1,13 @@
+{
+  "hosts": [
+    "www.amanarhoney.ma",
+    "amanar-honey-website.vercel.app"
+  ],
+  "headers": {
+    "Content-Security-Policy": "default-src 'none'; script-src 'self' 'sha256-jszRTnw0TI5iPBdqCCwhLvvTKx4gDrOVrA+BBdcsHLI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' __SUPABASE__; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()"
+  }
+}
