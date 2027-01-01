@@ -203,6 +203,9 @@
     });
   }
 
+  // how far the honey reaches up behind the ingredients: on upright screens that part lies inside the stage
+  const rise = () => -canvas.offsetTop || join.offsetHeight;
+
   // the jars rise and settle a few points above the stone; line and shadow follow them
   function float() {
     const on = ease(clamp(dawn * 1.4 - .4));
@@ -242,13 +245,12 @@
     clock += dt;
     if (open) dawn = Math.min(1, dawn + dt / 2.4);
     // scrolling lends the honey a little of its speed, and the light rises as the section arrives
-    const moved = scrollY - scrolled, r = stage.getBoundingClientRect();
+    const moved = scrollY - scrolled, r = stage.getBoundingClientRect(), high = rise(), top = r.top + high + canvas.offsetTop;
     scrolled = scrollY;
     push += Math.min(.05, Math.abs(moved) * .0012);
-    arrive += (clamp(1 - Math.abs(r.top + r.height / 2 - innerHeight / 2) / (innerHeight * .9)) - arrive) * Math.min(1, dt * 3);
+    arrive += (clamp(1 - Math.abs(top + (r.bottom - top) / 2 - innerHeight / 2) / (innerHeight * .9)) - arrive) * Math.min(1, dt * 3);
     // the wave rises into its place while it scrolls into view
-    const high = -canvas.offsetTop;
-    come += (clamp((innerHeight - r.top + high) / (high * .95 + innerHeight * .12)) - come) * Math.min(1, dt * 2.6);
+    come += (clamp((innerHeight - top + high) / (high * .95 + innerHeight * .12)) - come) * Math.min(1, dt * 2.6);
     float();
     draw();
   }
@@ -323,9 +325,11 @@
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; decide(); }).observe(canvas);
   // the evening lights up as soon as its edge is well in view; jars and panels enter once the section fills half of the screen
   const dusk = new IntersectionObserver(([e]) => { if (e.isIntersecting) { light(); dusk.disconnect(); } }, { rootMargin: "0px 0px -22% 0px" });
-  dusk.observe(stage);
+  // on upright screens the stage begins behind the ingredients: its title says when the evening is in view
+  const edge = canvas.offsetTop ? stage : document.querySelector(".showcase-head");
+  dusk.observe(edge);
   const door = new IntersectionObserver(([e]) => { if (e.isIntersecting) { reveal(); door.disconnect(); } }, { rootMargin: "0px 0px -50% 0px" });
-  door.observe(stage);
+  door.observe(edge);
   new ResizeObserver(fit).observe(stage);
   document.addEventListener("visibilitychange", decide);
   calm.addEventListener("change", () => {

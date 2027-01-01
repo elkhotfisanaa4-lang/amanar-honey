@@ -79,8 +79,10 @@
 /* 2 Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; scroll-padding-top: 4rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--surface); color: var(--text); font: 300 1.0625rem/1.7 var(--body); overflow-x: clip; }
+html { background: var(--surface-night); scroll-behavior: smooth; scroll-padding-top: 4rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+main { background: var(--surface); }
+/* the browser shows the colour of the page itself beyond its end (iPhone): it is the colour of the footer; the cream belongs to main */
+body { margin: 0; background: var(--surface-night); color: var(--text); font: 300 1.0625rem/1.7 var(--body); overflow-x: clip; }
 :lang(ar) body { line-height: 1.95; }
 h1, h2, h3, p, ul, figure, fieldset { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -357,16 +359,20 @@ p { text-wrap: pretty; }
 .is-waiting .product-line circle { transform: scale(0); }
 .showcase.is-held .product-light::before { animation-play-state: paused !important; }
 
-/* upright screens: the two jars close up, their panels below */
+/* upright screens: the two jars close up, their panels below.
+   The section itself reaches up behind the river (--rise), so its honey is never drawn outside its own box: some phones left that part empty. */
 @media (max-width: 1000px) {
-  .showcase-stage { --q: min(100cqi / 700, .92px); --p: max(.5px, 100cqi / 1060); --h: max(.31px, 100cqi / 2050); --left: calc(50cqi - var(--q) * 722); --top: calc(10.6rem + var(--p) * 22 - var(--q) * 200); display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(.75rem, 3cqi, 2rem); height: auto; padding: calc(var(--top) + var(--q) * 812) max(var(--gutter), 50cqi - 23rem) 3.25rem; background: linear-gradient(#2a1404, #1d0d02 30%, #1d0d02); }
+  .showcase { margin-block-start: calc(var(--j) * -337); }
+  .showcase-stage { --q: min(100cqi / 700, .92px); --p: max(.5px, 100cqi / 1060); --h: max(.31px, 100cqi / 2050); --left: calc(50cqi - var(--q) * 722); --top: calc(var(--rise) + 10.6rem + var(--p) * 22 - var(--q) * 200); display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(.75rem, 3cqi, 2rem); height: auto; padding: calc(var(--top) + var(--q) * 812) max(var(--gutter), 50cqi - 23rem) 3.25rem; background: linear-gradient(#2a1404 var(--rise), #1d0d02 42%, #1d0d02); overflow: hidden; clip-path: none; }
   .showcase-scene { mask: linear-gradient(transparent, #000 11%, #000 93%, transparent); }
-  .showcase-join { left: min(0px, 50% - var(--j) * 850); height: var(--rise); }
+  .showcase-live { top: 0; height: 100%; }
+  .is-live .showcase-join { visibility: visible; }   /* the still honey stays behind the moving one */
+  .showcase-join { top: 0; left: min(0px, 50% - var(--j) * 850); height: var(--rise); }
   .showcase-join::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 70%, #2a1404 99%); }
-  .showcase-honey { display: block; top: calc(var(--h) * -42); width: calc(var(--h) * 520); }
+  .showcase-honey { display: block; top: calc(var(--rise) - var(--h) * 42); width: calc(var(--h) * 520); }
   .honey-left { left: 0; }
   .honey-right { right: 0; width: calc(var(--h) * 660); }
-  .showcase-head { inset-block-start: 1.6rem; }
+  .showcase-head { inset-block-start: calc(var(--rise) + 1.6rem); }
   .showcase-comb { width: 2.6rem; }
   .showcase-head::before, .showcase-head::after { top: 1.1rem; width: 2.6rem; }
   .showcase-head::before { right: calc(50% + 2.1rem); }
@@ -864,6 +870,11 @@ html:not(.js) :is(.basket, .summary, .city-open) { display: none; }
 .contact:hover a, .site-footer nav a:hover { color: var(--accent-light); }
 .contact:hover .contact-icon { background: rgb(245 155 12 / .18); color: var(--cream-50); }
 
+/* Instagram: the same frame and line as the telephone, one size smaller */
+.contact-social { top: calc(var(--r) * 212); gap: calc(var(--r) * 45); margin-inline-start: calc(var(--r) * 13); }
+.contact-social .contact-icon { width: max(2rem, calc(var(--r) * 48)); }
+.contact-social a { margin-block: calc(var(--r) * 3) 0; font: 500 max(1rem, calc(var(--r) * 26))/1.2 var(--body); }
+
 .site-footer nav { top: calc(var(--r) * 61.6); inset-inline-start: calc(var(--r) * 1271); display: grid; padding-inline-start: calc(var(--r) * 50); }
 .site-footer nav::before { content: ""; position: absolute; inset-block: 17%; inset-inline-start: 0; width: max(1px, calc(var(--r) * 2)); background: #a8701f; }
 .site-footer nav a { display: flex; align-items: center; gap: calc(var(--r) * 18); height: max(24px, calc(var(--r) * 43.4)); font-size: max(.9rem, calc(var(--r) * 19.1)); line-height: 1; text-decoration: none; transition: color .3s; }
@@ -887,6 +898,9 @@ html:not(.js) :is(.basket, .summary, .city-open) { display: none; }
   .contact-icon { width: 3.6rem; box-shadow: 0 0 .7rem rgb(245 140 12 / .55), inset 0 0 .6rem rgb(245 140 12 / .3); }
   .contact-words { padding-inline-start: 1rem; font-size: 1rem; }
   .contact a { margin-block: 0; font-size: clamp(1.7rem, 8.2cqi, 3rem); }
+  .contact-social { align-self: center; margin-block-start: 1.4rem; margin-inline: 0; gap: 1rem; }
+  .contact-social .contact-icon { width: 3.6rem; }
+  .contact-social a { font-size: clamp(1.15rem, 5.9cqi, 2.1rem); }
   .site-footer nav { grid-template-columns: auto auto; gap: .35rem clamp(1.75rem, 10cqi, 5rem); margin-block-start: clamp(1.75rem, 7cqi, 3rem); padding: 0; }
   .site-footer nav::before { display: none; }
   .site-footer nav a { gap: .7rem; height: 2.75rem; font-size: 1.05rem; }
