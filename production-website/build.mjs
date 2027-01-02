@@ -27,6 +27,6 @@ else if (on) {
 headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("__SUPABASE__", on ? url : "").replace("connect-src ;", "connect-src 'none';").replace(/ ;/g, ";");
 const routes = [{ src: "/(.*)", headers, continue: true }]; const noindex = { "X-Robots-Tag": "noindex" };
 if (part === "website") routes.push(on ? { src: "/(.*)", missing: [{ type: "host", value: hosts[0] }], headers: noindex, continue: true } : { src: "/(.*)", headers: noindex, continue: true });
-routes.push({ handle: "filesystem" });
+routes.push({ handle: "filesystem" }); if (part === "website") routes.push({ src: "/(.*)", dest: "/404.html", status: 404 });
 fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ version: 3, routes }, null, 2));
 console.log(`${part}: ${on ? "connected to " + url : "PREVIEW, not connected to a database"}`);
