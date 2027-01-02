@@ -184,7 +184,7 @@ p { text-wrap: pretty; }
 /* upright screens: the group above, the name below */
 @media (max-aspect-ratio: 11/10) {
   .scene { aspect-ratio: 4 / 5; }
-  .brand-intro { --headline-size: min(21vw, 12.5vh); --intro-size: clamp(1.1rem, 2.6vw, 1.6rem); align-items: center; justify-content: flex-end; min-height: max(165vw, 36rem); padding: 5rem var(--gutter) 3rem; background-size: auto 92vw, cover; background-position: 50% 5rem, 40% 50%; text-align: center; }
+  .brand-intro { --headline-size: min(21vw, 12.5vh); --intro-size: clamp(1.1rem, 2.6vw, 1.6rem); align-items: center; justify-content: flex-end; min-height: 0; padding: calc(92vw + 6rem) var(--gutter) 3rem; background-size: auto 92vw, cover; background-position: 50% 5rem, 40% 50%; text-align: center; }
   .story .brand-intro { padding-block-end: clamp(2.25rem, 6vh, 5rem); }
   .brand-intro h1 span { margin-inline: auto; }
   .brand-intro p { margin-block-start: 1.3em; }
