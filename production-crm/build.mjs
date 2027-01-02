@@ -21,7 +21,8 @@ fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(here, "src
 if (part === "crm") edit("assets/js/config.js", '{ url: "", key: "" }', JSON.stringify({ url, key }));
 else if (on) {
   edit("assets/js/main.js", "/*SERVICES*/", hosts.map(h => `${JSON.stringify(h)}: ${JSON.stringify({ url: url + "/functions/v1/website-order", key })}`).join(",\n    "));
-  for (const f of ["index.html", "fr.html"]) { const t = fs.readFileSync(at(f), "utf8"), n = t.replace(/<p class="proto">[^<]*<\/p>/, '<p class="proto" hidden></p>'); if (n === t) stop(f + ": trial notice not found"); fs.writeFileSync(at(f), n); }
+  // On a preview address the form is a demonstration (orders leave only from the official addresses), so its notice stays.
+  if (env.VERCEL_ENV !== "preview") for (const f of ["index.html", "fr.html"]) { const t = fs.readFileSync(at(f), "utf8"), n = t.replace(/<p class="proto">[^<]*<\/p>/, '<p class="proto" hidden></p>'); if (n === t) stop(f + ": trial notice not found"); fs.writeFileSync(at(f), n); }
 }
 headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("__SUPABASE__", on ? url : "").replace("connect-src ;", "connect-src 'none';").replace(/ ;/g, ";");
 const routes = [{ src: "/(.*)", headers, continue: true }]; const noindex = { "X-Robots-Tag": "noindex" };
